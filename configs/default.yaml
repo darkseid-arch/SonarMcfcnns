@@ -1,0 +1,71 @@
+# MSMC-CNNs default configuration
+# Reference: Z. Wang and S. Zhang, "Sonar Image Detection Based on
+# Multi-Scale Multi-Column Convolution Neural Networks", IEEE Access, 2019.
+
+seed: 2026
+
+data:
+  root: data
+  image_dir: images
+  mask_dir: masks
+  train_list: train.txt
+  val_list: val.txt
+  test_list: test.txt
+  crop_size: 512          # random crop for training; set to null to use full image
+  num_classes: 2          # background + underwater object
+  ignore_index: 255       # label value ignored in loss/metrics
+  num_workers: 4
+  pin_memory: true
+
+model:
+  name: msmc_cnn
+  binary_output: true     # 1-channel sigmoid output (paper Eq. 5); false -> softmax
+  pretrained: null        # path to a pretrained checkpoint (progressive fine-tuning)
+  upsample_mode: bicubic  # bicubic (paper) | bilinear | nearest
+  use_global_context: false
+
+train:
+  epochs: 80
+  batch_size: 4
+  lr: 0.001               # paper: initial learning rate 1e-3
+  weight_decay: 0.001     # paper: regularisation coefficient 1e-3
+  momentum: 0.9
+  optimizer: sgd          # sgd | adam
+  lr_scheduler: poly      # poly | step | none
+  lr_power: 0.9
+  loss: weighted_bce      # weighted_bce | bce | dice | bce_dice
+  alpha: 0.65             # paper Eq. (5): background-pixel weight
+  amp: false
+
+# Progressive fine-tuning (Section III-B / Fig. 10).
+# Stages unfreeze layers gradually: declare one entry per stage.
+# 'modules' are dotted prefixes of model submodules; 'all' unfreezes everything.
+progressive:
+  enabled: false
+  stages:
+    - name: head
+      trainable: ["columns.*.conv6", "columns.*.conv7", "fusion", "head"]
+      epochs: 10
+      lr: 0.001
+    - name: decoder
+      trainable: ["columns.*.deconv", "columns.*.conv6", "columns.*.conv7", "fusion", "head"]
+      epochs: 10
+      lr: 0.0005
+    - name: all
+      trainable: ["all"]
+      epochs: 60
+      lr: 0.0001
+
+eval:
+  batch_size: 4
+  save_vis: true
+  out_dir: outputs/eval
+
+noise:
+  additive_psnr: [50, 45, 40, 35, 30]
+  multiplicative_psnr: [50, 45, 40, 35, 30]
+  out_dir: outputs/noise
+
+cv:
+  k: 7                    # paper: K = 7 chosen for stability vs cost
+  folds_cache: outputs/kfold

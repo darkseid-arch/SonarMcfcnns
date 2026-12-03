@@ -1,0 +1,21 @@
+# Core
+torch>=1.10
+torchvision>=0.11
+numpy>=1.21
+Pillow>=8.0
+
+# Image processing / augmentation
+opencv-python>=4.5
+scikit-image>=0.18
+
+# Training utilities
+PyYAML>=6.0
+tqdm>=4.62
+matplotlib>=3.4
+scikit-learn>=1.0
+
+# Optional (TensorBoard logging)
+tensorboard>=2.8
+
+# Tests
+pytest>=7.0

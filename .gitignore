@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.eggs/
+
+# Environments
+.venv/
+venv/
+env/
+.conda/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Data / checkpoints / logs (large files)
+data/images/
+data/masks/
+data/train.txt
+data/val.txt
+data/test.txt
+checkpoints/
+runs/
+logs/
+outputs/
+*.pth
+*.pt
+*.ckpt
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Misc
+.ipynb_checkpoints/
