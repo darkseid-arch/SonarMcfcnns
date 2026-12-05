@@ -1,6 +1,6 @@
 """MSMC-CNNs: Multi-Scale Multi-Column Convolutional Neural Networks.
 
-Faithful PyTorch re-implementation of Fig. 4 in
+PyTorch model architecture shown in Fig. 4 of
 
     Z. Wang and S. Zhang, "Sonar Image Detection Based on Multi-Scale
     Multi-Column Convolution Neural Networks", IEEE Access, vol. 7, 2019.

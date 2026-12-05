@@ -1,6 +1,6 @@
 """MSMC-CNNs: sonar image detection with multi-scale multi-column CNNs.
 
-Re-implementation of:
+Official PyTorch implementation accompanying:
     Z. Wang and S. Zhang, "Sonar Image Detection Based on Multi-Scale
     Multi-Column Convolution Neural Networks", IEEE Access, vol. 7, 2019.
 """
