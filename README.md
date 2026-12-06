@@ -4,11 +4,25 @@ Official PyTorch implementation of **MSMC-CNNs** for sonar image semantic segmen
 
 > Zhen Wang and Shanwen Zhang. **Sonar Image Detection Based on Multi-Scale Multi-Column Convolution Neural Networks**. IEEE Access, 7, 160755-160767, 2019.
 
-[Overview](#overview) | [Method](#method) | [Installation](#installation) | [Data Preparation](#data-preparation) | [Training](#training) | [Evaluation](#evaluation) | [Inference](#inference) | [Repository Structure](#repository-structure) | [Validation](#validation) | [Reported Results](#reported-results) | [Citation](#citation) | [License](#license)
+[Overview](#overview) | [Demo](#interactive-demo) | [Method](#method) | [Installation](#installation) | [Data Preparation](#data-preparation) | [Training](#training) | [Evaluation](#evaluation) | [Inference](#inference) | [Repository Structure](#repository-structure) | [Validation](#validation) | [Reported Results](#reported-results) | [Citation](#citation) | [License](#license)
 
 ## Overview
 
 MSMC-CNNs uses three parallel convolution columns to segment underwater targets and shadows in side-scan sonar images.
+
+### Interactive demo
+
+Run a synthetic demonstration without datasets or pretrained weights:
+
+```bash
+python demo.py
+```
+
+Open `outputs/demo/index.html` for interactive controls. See [DEMO.md](DEMO.md) for installation, configuration and output details. A ready-made [offline report](demo.html) can be downloaded and opened locally.
+
+![MSMC-CNNs synthetic demo preview](demo_preview.png)
+
+This example runs the repository model with synthetic demo settings; it does not report real-data accuracy or robustness.
 
 ## Method
 
