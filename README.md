@@ -2,7 +2,7 @@
 
 Official PyTorch implementation of **MSMC-CNNs** for sonar image semantic segmentation and target detection.
 
-> Zhen Wang and Shanwen Zhang. **Sonar Image Detection Based on Multi-Scale Multi-Column Convolution Neural Networks**. IEEE Access, 7, 160755-160767, 2019. [Paper](https://doi.org/10.1109/ACCESS.2019.2951443).
+> Zhen Wang and Shanwen Zhang. **Sonar Image Detection Based on Multi-Scale Multi-Column Convolution Neural Networks**. IEEE Access, 7, 160755-160767, 2019.
 
 [Overview](#overview) | [Method](#method) | [Installation](#installation) | [Data Preparation](#data-preparation) | [Training](#training) | [Evaluation](#evaluation) | [Inference](#inference) | [Repository Structure](#repository-structure) | [Validation](#validation) | [Reported Results](#reported-results) | [Citation](#citation) | [License](#license)
 
