@@ -75,6 +75,10 @@ Notation `p1 × p2×p3 × p4` = `p1` stacked convolutions, `p2×p3` kernel, `p4`
 * `use_global_context=True` enables an optional GAP branch; the paper mentions GAP in the discussion but does not draw it in Fig. 4, so it is off by default.
 * This release uses PyTorch. The paper records the historical experimental environment as TensorFlow 1.8 / CUDA 9 / Python 3.5 on Windows 7.
 
+## GPU training and validation
+
+See [GPU.md](GPU.md) for CUDA wheel installation, device diagnostics, dataset requirements, smaller-batch starting profiles, training/validation commands and memory troubleshooting. The shared entry points are `python gpu.py doctor`, `python gpu.py train ...` and `python gpu.py validate ...`. This GPU update was statically reviewed; no local model training or GPU execution was performed.
+
 ## Installation
 
 ```bash

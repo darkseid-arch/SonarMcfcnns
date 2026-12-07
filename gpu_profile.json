@@ -1,0 +1,32 @@
+{
+  "commands": {
+    "train": [
+      "scripts/train.py",
+      "--config",
+      "{root}/gpu_config.yaml",
+      "--batch-size",
+      "2"
+    ],
+    "validate": [
+      "scripts/evaluate.py",
+      "--config",
+      "{root}/gpu_config.yaml",
+      "--batch-size",
+      "1",
+      "--tile-size",
+      "256"
+    ],
+    "predict": [
+      "scripts/predict.py",
+      "--config",
+      "{root}/gpu_config.yaml"
+    ]
+  },
+  "batch": 2,
+  "size": 256,
+  "repository": "SonarMcfcnns",
+  "status": "Static review only; GPU/model execution was not performed for this update.",
+  "default_device": "cuda:0",
+  "precision_default": "fp32",
+  "full_model": true
+}
