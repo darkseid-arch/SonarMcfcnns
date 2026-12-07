@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import numpy as np
 import torch
+from gpu_runtime import Precision, floats, require_device
 from PIL import Image
 from torch.utils.data import DataLoader
 
@@ -55,8 +56,9 @@ def main():
     parser.add_argument("--data-root", default="data")
     parser.add_argument("--split", default="test")
     parser.add_argument("--synthetic", action="store_true")
-    parser.add_argument("--batch-size", type=int, default=4)
-    parser.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"])
+    parser.add_argument("--batch-size", type=int, default=1)
+    parser.add_argument("--device", default="auto")
+    parser.add_argument("--tile-size",type=int,default=0)
     parser.add_argument("--out-dir", default="outputs/eval")
     parser.add_argument("--save-vis", action="store_true")
     parser.add_argument("--num-vis", type=int, default=8)
@@ -65,10 +67,7 @@ def main():
     cfg = load_config(args.config)
     set_seed(cfg.get("seed", 2026))
     dcfg = cfg["data"]
-    device = torch.device(
-        "cuda" if args.device == "cuda" or
-        (args.device == "auto" and torch.cuda.is_available()) else "cpu"
-    )
+    device = require_device(args.device)
     ignore = int(dcfg.get("ignore_index", 255))
 
     binary = bool(cfg.get("model", {}).get("binary_output", True))
@@ -96,9 +95,11 @@ def main():
         "weighted_bce" if binary else "ce",
         num_classes=int(dcfg.get("num_classes", 2)), ignore_index=ignore,
     )
+    criterion = criterion.to(device)
     scores = evaluate(
         model, loader, criterion, device,
         num_classes=int(dcfg.get("num_classes", 2)), ignore_index=ignore,
+        tile_size=args.tile_size,
     )
 
     print("Results (paper Table 1 style)")
@@ -115,7 +116,12 @@ def main():
         saved = 0
         for i, (img, mask) in enumerate(loader):
             img = img.to(device)
-            pred = predict_mask(model, img).cpu()
+            if args.tile_size:
+                from msmc_cnn.trainer import tiled_logits
+                logits = tiled_logits(model,img.cpu(),device,args.tile_size)
+                pred = (logits[:,0].sigmoid()>.5).long() if binary else logits.argmax(1)
+            else:
+                pred = predict_mask(model, img).cpu()
             for j in range(img.size(0)):
                 if saved >= args.num_vis:
                     break

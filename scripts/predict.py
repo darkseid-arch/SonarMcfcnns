@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import numpy as np
 import torch
+from gpu_runtime import Precision, floats, require_device
 from PIL import Image
 
 from msmc_cnn.model import msmc_cnn
@@ -39,15 +40,12 @@ def main():
                         help="an image file or a directory of images")
     parser.add_argument("--output", default="outputs/predictions")
     parser.add_argument("--threshold", type=float, default=0.5)
-    parser.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"])
+    parser.add_argument("--device", default="auto")
     args = parser.parse_args()
 
     cfg = load_config(args.config)
     set_seed(cfg.get("seed", 2026))
-    device = torch.device(
-        "cuda" if args.device == "cuda" or
-        (args.device == "auto" and torch.cuda.is_available()) else "cpu"
-    )
+    device = require_device(args.device)
     binary = bool(cfg.get("model", {}).get("binary_output", True))
     model = msmc_cnn(
         in_channels=1,

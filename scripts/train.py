@@ -24,6 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import torch
+from gpu_runtime import Precision, floats, require_device
 from torch.utils.data import DataLoader
 
 from msmc_cnn.dataset import (
@@ -79,7 +80,7 @@ def build_loaders(cfg, args):
         num_workers=num_workers, pin_memory=bool(dcfg.get("pin_memory", True)),
     )
     val_loader = DataLoader(
-        val_ds, batch_size=args.batch_size, shuffle=False,
+        val_ds, batch_size=1, shuffle=False,
         num_workers=num_workers, pin_memory=bool(dcfg.get("pin_memory", True)),
     )
     return train_loader, val_loader
@@ -97,7 +98,7 @@ def main():
     parser.add_argument("--epochs", type=int, default=None)
     parser.add_argument("--batch-size", type=int, default=None)
     parser.add_argument("--lr", type=float, default=None)
-    parser.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"])
+    parser.add_argument("--device", default="auto")
     parser.add_argument("--pretrained", default=None,
                         help="checkpoint path for transfer / progressive fine-tuning")
     parser.add_argument("--progressive", action="store_true",
@@ -112,6 +113,7 @@ def main():
     set_seed(cfg.get("seed", 2026))
 
     tcfg = cfg["train"]
+    args.data_root = args.data_root or cfg["data"].get("root", "data")
     if args.epochs is not None:
         tcfg["epochs"] = args.epochs
     if args.batch_size is not None:
@@ -119,10 +121,8 @@ def main():
     if args.lr is not None:
         tcfg["lr"] = args.lr
 
-    device = torch.device(
-        "cuda" if args.device == "cuda" or
-        (args.device == "auto" and torch.cuda.is_available()) else "cpu"
-    )
+    args.batch_size = args.batch_size or int(tcfg.get("batch_size", 4))
+    device = require_device(args.device)
     print(f"device: {device}")
 
     binary = bool(cfg.get("model", {}).get("binary_output", True))
@@ -139,6 +139,7 @@ def main():
         state = load_checkpoint(pretrained, model)
         print(f"loaded pretrained weights from {pretrained} (epoch {state.get('epoch')})")
 
+    if args.batch_size < 1 or tcfg["epochs"] < 1:raise ValueError("Positive batch size and epochs required")
     train_loader, val_loader = build_loaders(cfg, args)
 
     loss_name = tcfg.get("loss", "weighted_bce")
@@ -152,6 +153,7 @@ def main():
         ignore_index=int(cfg["data"].get("ignore_index", 255)),
     )
 
+    criterion = criterion.to(device)
     if args.progressive:
         results = progressive_fit(
             model, train_loader, val_loader, criterion, cfg, device,
@@ -171,6 +173,7 @@ def main():
         model, val_loader, criterion, device,
         num_classes=int(cfg["data"].get("num_classes", 2)),
         ignore_index=int(cfg["data"].get("ignore_index", 255)),
+        tile_size=int(tcfg.get("eval_tile",0)),
     )
     print("validation:", {k: round(v, 3) for k, v in scores.items()})
 
