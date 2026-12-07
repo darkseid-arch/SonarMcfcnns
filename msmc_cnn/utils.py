@@ -75,7 +75,8 @@ def load_checkpoint(
     optimizer: Optional[torch.optim.Optimizer] = None,
     strict: bool = True,
 ) -> Dict:
-    state = torch.load(path, map_location="cpu")
+    # Only load trusted training artifacts.
+    state = torch.load(path, map_location="cpu", weights_only=False)
     model.load_state_dict(state["model"], strict=strict)
     if optimizer is not None and state.get("optimizer") is not None:
         optimizer.load_state_dict(state["optimizer"])

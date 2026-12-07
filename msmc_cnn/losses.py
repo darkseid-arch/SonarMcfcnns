@@ -71,10 +71,11 @@ class WeightedCELoss(nn.Module):
     def forward(self, logits: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
         if target.dim() == 4 and target.size(1) == 1:
             target = target[:, 0]
-        target = target.long().clamp(min=0, max=len(self.weights) - 1)
-        target = torch.where(
-            target == self.ignore_index, torch.zeros_like(target), target
-        )
+        target = target.long()
+        valid = target != self.ignore_index
+        if ((target[valid] < 0) | (target[valid] >= len(self.weights))).any():
+            raise ValueError("Class label outside configured range")
+        if not valid.any():return logits.sum() * 0
         return F.cross_entropy(
             logits, target, weight=self.weights, ignore_index=self.ignore_index
         )

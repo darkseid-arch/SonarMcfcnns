@@ -76,6 +76,29 @@ def predict_mask(model: nn.Module, image: torch.Tensor) -> torch.Tensor:
 
 
 @torch.no_grad()
+def tiled_logits(model, image, device, tile_size=256):
+    if tile_size < 16:
+        raise ValueError("tile_size must be >=16")
+    if image.shape[0] != 1:
+        raise ValueError("Tiled evaluation requires batch size 1")
+    h, w = image.shape[-2:]
+    stride = max(1, tile_size // 2)
+    def starts(length):
+        return sorted(set(range(0, max(0, length-tile_size)+1, stride)) | {max(0,length-tile_size)})
+    output, weights = None, torch.zeros(1,1,h,w)
+    for top in starts(h):
+        for left in starts(w):
+            patch = image[...,top:top+tile_size,left:left+tile_size]
+            ph,pw = patch.shape[-2:]
+            patch = torch.nn.functional.pad(patch,(0,max(0,16-pw),0,max(0,16-ph)))
+            logits = model(patch.to(device))[...,:ph,:pw].float().cpu()
+            if output is None:output=torch.zeros(1,logits.shape[1],h,w)
+            output[...,top:top+ph,left:left+pw] += logits
+            weights[...,top:top+ph,left:left+pw] += 1
+    return output / weights.clamp_min(1)
+
+
+@torch.no_grad()
 def evaluate(
     model: nn.Module,
     loader: DataLoader,
@@ -83,6 +106,7 @@ def evaluate(
     device: torch.device,
     num_classes: int = 2,
     ignore_index: int = 255,
+    tile_size: int = 0,
 ) -> Dict[str, float]:
     """Evaluate one pass; returns PA / MA / MIU / FWIU from Eqs. (6)-(9)."""
 
@@ -92,10 +116,17 @@ def evaluate(
     loss_meter = AverageMeter()
     t0 = time.time()
 
+    import copy
+    eval_criterion = copy.deepcopy(criterion).cpu() if tile_size else criterion
     for batch in loader:
-        image, mask = _to_device(batch, device)
-        logits = model(image)
-        loss = criterion(logits, mask)
+        if tile_size:
+            image, mask = batch
+            mask = mask.cpu()
+            logits = tiled_logits(model,image,device,tile_size)
+        else:
+            image, mask = _to_device(batch, device)
+            logits = model(image)
+        loss = eval_criterion(logits, mask)
         loss_meter.update(loss.item(), image.size(0))
         if logits.shape[1] == 1:
             pred = (torch.sigmoid(logits) > 0.5).long()[:, 0]
@@ -192,6 +223,7 @@ class Trainer:
                     self.model, self.val_loader, self.criterion, self.device,
                     num_classes=int(self.cfg.get("num_classes", 2)),
                     ignore_index=int(self.cfg.get("ignore_index", 255)),
+                    tile_size=int(self.cfg.get("eval_tile",0)),
                 )
                 row.update(scores)
                 if scores["MIU"] > best_miu:
